@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Servo;
 import  org.firstinspires.ftc.robotcore.external.Telemetry;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -15,8 +16,9 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 
 @Autonomous
+@Disabled
 
-public class Red_Front_Down extends OpMode {
+public class Blue_Back_Down_Qual1 extends OpMode {
 
     private Limelight3A limelight;
 
@@ -175,8 +177,8 @@ public class Red_Front_Down extends OpMode {
         if(!shootCheck) {
             pollenLauncher.setPower(0.5);
             sleep(1000);
-            channel.setPower(-1);
             intake.setPower(1);
+            channel.setPower(-1);
             shootCheck = true;
             sleep(3000);
         } else {

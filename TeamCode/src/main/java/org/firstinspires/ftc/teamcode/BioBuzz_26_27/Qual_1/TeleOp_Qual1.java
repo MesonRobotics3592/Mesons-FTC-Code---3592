@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.*;
 
 
 @TeleOp
+@Disabled
 
 public class TeleOp_Qual1 extends OpMode {
     private DcMotor back_right = null;

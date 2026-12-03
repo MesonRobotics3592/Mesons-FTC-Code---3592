@@ -1,14 +1,23 @@
-package org.firstinspires.ftc.teamcode.BioBuzz_26_27.Qual_1;
+package org.firstinspires.ftc.teamcode.BioBuzz_26_27.Qual_2;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.Servo;
+import  org.firstinspires.ftc.robotcore.external.Telemetry;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import java.util.*;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 
 @Autonomous
 
-public class Move_Park extends OpMode {
+public class Red_Back_Up_Qual2 extends OpMode {
 
     private Limelight3A limelight;
 
@@ -36,7 +45,13 @@ public class Move_Park extends OpMode {
 
     @Override
     public void start() {
-        drive(10);
+        shoot();
+        sleep(3000);
+        shoot();
+        drive(5);
+        strafe(-45);
+        drive(85);
+        strafe(-5);
     }
 
     @Override
@@ -50,7 +65,7 @@ public class Move_Park extends OpMode {
         back_right = hardwareMap.get(DcMotorEx.class, "rr");//2
         back_left = hardwareMap.get(DcMotorEx.class, "lr");//3
         intake = hardwareMap.get(DcMotorEx.class, "intake");
-        pollenLauncher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
+        pollenLauncher = hardwareMap.get(DcMotorEx.class, "launcher");
         channel = hardwareMap.get(DcMotorEx.class, "channel");
 
         front_left.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -161,8 +176,8 @@ public class Move_Park extends OpMode {
         if(!shootCheck) {
             pollenLauncher.setPower(0.5);
             sleep(1000);
-            intake.setPower(1);
             channel.setPower(-1);
+            intake.setPower(1);
             shootCheck = true;
             sleep(3000);
         } else {
