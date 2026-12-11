@@ -155,7 +155,7 @@ public class TeleOp_Qual2 extends OpMode {
                 pStopCheck = 1;
             }
             else {
-                pollenStopper.setPosition(0.5);
+                pollenStopper.setPosition(0.45);
                 pStopCheck = 0;
             }
         }
