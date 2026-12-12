@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.BioBuzz_26_27.Qual_2;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.Servo;
 
 
 @TeleOp
@@ -19,9 +20,10 @@ public class TeleOp_Qual2 extends OpMode {
     private double speedMod = 1;
 
     //Pollen Launcher Variables
-    //private Servo pollenStopper = null;
-    //private Servo pollenLauncherVert = null;
-    //private Servo pollenLauncherHoriz = null;
+    private Servo pollenStopper = null;
+    private Servo pollenLauncherVert = null;
+    private Servo pollenLauncherHoriz = null;
+    private int pStopCheck = 0;
     private boolean pollenLauncherState = false;
     private boolean lastPollenLauncherState = false;
     private boolean currPollenLauncherState = false;
@@ -47,12 +49,14 @@ public class TeleOp_Qual2 extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "intake");
         channel = hardwareMap.get(DcMotor.class, "channel");
         pollenLauncher = hardwareMap.get(DcMotor.class, "pollenLauncher");
-        //gate = hardwareMap.get(Servo.class, "channel_gate");
+        pollenStopper = hardwareMap.get(Servo.class, "pollenStopper");
+        pollenLauncherVert = hardwareMap.get(Servo.class, "pollenLauncherVert");
+        pollenLauncherHoriz = hardwareMap.get(Servo.class, "pollenLauncherHoriz");
 
-        //telemetry.addData("Stopper position: ", pollenStopper.getPosition());
-        telemetry.addData("Strafe position", back_left.getCurrentPosition());
-        telemetry.addData("Left position", front_left.getCurrentPosition());
-        telemetry.addData("Right position", back_right.getCurrentPosition());
+        telemetry.addData("Stopper position: ", pollenStopper.getPosition());
+        //telemetry.addData("Strafe position", back_left.getCurrentPosition());
+        //telemetry.addData("Left position", front_left.getCurrentPosition());
+        //telemetry.addData("Right position", back_right.getCurrentPosition());
         telemetry.update();
     }
 
@@ -143,21 +147,21 @@ public class TeleOp_Qual2 extends OpMode {
 
     }
 
-    /*
+
     public void stopBalls() {
         if (gamepad1.aWasPressed()) {
-            if (gateCheck == 0) {
-                gate.setPosition(gateOpenPos);
-                gateCheck = 1;
+            if (pStopCheck == 0) {
+                pollenStopper.setPosition(0.6);
+                pStopCheck = 1;
             }
             else {
-                gate.setPosition(gateStartPos);
-                gateCheck = 0;
+                pollenStopper.setPosition(0.45);
+                pStopCheck = 0;
             }
         }
 
     }
-     */
+
 
     public void telemetryThing() {
         telemetry.addData("Launcher State: ", pollenLauncherState);
