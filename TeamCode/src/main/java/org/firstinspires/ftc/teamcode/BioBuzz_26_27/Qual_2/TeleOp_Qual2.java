@@ -58,6 +58,8 @@ public class TeleOp_Qual2 extends OpMode {
         //telemetry.addData("Left position", front_left.getCurrentPosition());
         //telemetry.addData("Right position", back_right.getCurrentPosition());
         telemetry.update();
+
+        pollenStopper.setPosition(0.6);
     }
 
     @Override
@@ -114,8 +116,10 @@ public class TeleOp_Qual2 extends OpMode {
         }
         lastPollenLauncherState = currPollenLauncherState;
         if(pollenLauncherState) {
+            pollenStopper.setPosition(0.45);
             pollenLauncher.setPower(pollenLauncherPower);
         } else {
+            pollenStopper.setPosition(.6);
             pollenLauncher.setPower(0.0);
         }
     }
