@@ -8,15 +8,16 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.Range;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
 
 @TeleOp
 
-public class Turret_Test extends OpMode {
+public class Turret_Test_Red extends OpMode {
     private DcMotor back_right = null;
     private DcMotor front_left = null;
     private DcMotor front_right = null;
@@ -27,6 +28,7 @@ public class Turret_Test extends OpMode {
 
     private double speedMod = 1;
 
+    private double deadzone = 0.3;
     //Pollen Launcher Variables
     private Servo pollenStopper = null;
     private Servo pollenLauncherVert = null;
@@ -35,6 +37,11 @@ public class Turret_Test extends OpMode {
     private boolean lastPollenLauncherState = false;
     private boolean currPollenLauncherState = false;
     private double pollenLauncherPower = 0.48;
+
+    private static final double MAX_POS = 0.9;
+    private static final double MIN_POS = 0.1;
+    private static final double kP = 0.0004;
+    private double servoPos = 0.5;
 
     //Channel Variables
     private boolean channelState = false;
@@ -49,6 +56,8 @@ public class Turret_Test extends OpMode {
     //limelight vars
     private Limelight3A limelight;
     private IMU imu;
+
+
 
     @Override
 
@@ -65,7 +74,9 @@ public class Turret_Test extends OpMode {
         imu = hardwareMap.get(IMU.class, "imu");
         RevHubOrientationOnRobot revHubOrientationOnRobot = new RevHubOrientationOnRobot(RevHubOrientationOnRobot.LogoFacingDirection.UP, RevHubOrientationOnRobot.UsbFacingDirection.FORWARD);
         imu.initialize((new IMU.Parameters(revHubOrientationOnRobot)));
-        //gate = hardwareMap.get(Servo.class, "channel_gate");
+        pollenStopper = hardwareMap.get(Servo.class, "pollenStopper");
+        pollenLauncherVert = hardwareMap.get(Servo.class, "pollenLauncherVert");
+        pollenLauncherHoriz = hardwareMap.get(Servo.class, "pollenLauncherHoriz");
 
         //telemetry.addData("Stopper position: ", pollenStopper.getPosition());
         telemetry.addData("Strafe position", back_left.getCurrentPosition());
@@ -73,6 +84,9 @@ public class Turret_Test extends OpMode {
         telemetry.addData("Right position", back_right.getCurrentPosition());
         telemetry.update();
 
+        //actions on init
+        pollenStopper.setPosition(0.45);
+        pollenLauncherHoriz.setPosition(servoPos);
     }
 
     @Override
@@ -100,6 +114,15 @@ public class Turret_Test extends OpMode {
         if (max > 1) {
             for (int i = 0; i < speeds.length; i++) speeds[i] /= max;
         }
+        if(Math.abs(gamepad1.left_stick_y) < deadzone){
+            drive=0;
+        }
+        if(Math.abs(gamepad1.left_stick_x) < deadzone){
+            strafe = 0;
+        }
+        if(Math.abs(gamepad1.right_stick_x) < deadzone){
+            twist = 0;
+        }
 
         //Motors
         front_left.setPower(speeds[0]);
@@ -120,18 +143,42 @@ public class Turret_Test extends OpMode {
         pollenLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         YawPitchRollAngles orientation = imu.getRobotYawPitchRollAngles();
         limelight.updateRobotOrientation(orientation.getYaw());
-        LLResult llResult = limelight.getLatestResult();
-        if(llResult != null && llResult.isValid()){
-            Pose3D botPose = llResult.getBotpose_MT2();
-            telemetry.addData("Tx",llResult.getTx());
-            telemetry.addData("Ty", llResult.getTy());
-            telemetry.addData("Ta", llResult.getTa());
+        LLResult Result = limelight.getLatestResult();
+        if(Result != null && Result.isValid()) {
+            double targetTx = 0;
+            double tag1Tx = 0;
+            double tag2Tx = 0;
+            int tag1 = 32;
+            int tag2 = 35;
+            for(LLResultTypes.FiducialResult tag : Result.getFiducialResults()){
+                if(tag.getFiducialId() == tag1){
+                    tag1Tx = tag.getTargetXDegrees();
+                } else if(tag.getFiducialId() == tag2){
+                    tag2Tx = tag.getTargetXDegrees();
+                }
+            }
+            if(tag1Tx != 0){
+                targetTx = tag1Tx;
+            } else if (tag2Tx != 0){
+                targetTx = tag2Tx;
+            }
+            if (Math.abs(targetTx) > 1.0 && targetTx != 0) {
+                servoPos += targetTx * kP;
+
+                servoPos = Range.clip(servoPos, MIN_POS, MAX_POS);
+                pollenLauncherHoriz.setPosition(servoPos);
+            }
+            telemetry.addData("Target X (tx)", targetTx);
         }
+        telemetry.addData("Servo pos", servoPos);
+        telemetry.update();
+
         //Methods
         launcherTick();
         intakeTick();
         telemetryThing();
         channelTick();
+        stopBalls();
 
     }
 
@@ -155,7 +202,7 @@ public class Turret_Test extends OpMode {
         }
         lastChannelState = currChannelState;
         if(channelState) {
-            channel.setPower(-1.0);
+            channel.setPower(1.0);
         } else {
             channel.setPower(0.0);
         }
@@ -175,21 +222,17 @@ public class Turret_Test extends OpMode {
 
     }
 
-    /*
-    public void stopBalls() {
-        if (gamepad1.aWasPressed()) {
-            if (gateCheck == 0) {
-                gate.setPosition(gateOpenPos);
-                gateCheck = 1;
-            }
-            else {
-                gate.setPosition(gateStartPos);
-                gateCheck = 0;
-            }
+    public void stopBalls(){
+        if(gamepad1.bWasPressed()){
+            pollenStopper.setPosition(0.6);
         }
-
+        if(gamepad1.bWasReleased()){
+            pollenStopper.setPosition(0.45);
+        }
     }
-     */
+
+
+
 
     public void telemetryThing() {
         telemetry.addData("Launcher State: ", pollenLauncherState);

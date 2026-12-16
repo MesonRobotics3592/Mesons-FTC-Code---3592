@@ -27,7 +27,7 @@ public class TeleOp_Qual2 extends OpMode {
     private boolean pollenLauncherState = false;
     private boolean lastPollenLauncherState = false;
     private boolean currPollenLauncherState = false;
-    private double pollenLauncherPower = 0.48;
+    private double pollenLauncherPower = 0.49;
 
     //Channel Variables
     private boolean channelState = false;
@@ -38,6 +38,7 @@ public class TeleOp_Qual2 extends OpMode {
     private boolean intakeState = false;
     private boolean lastIntakeState = false;
     private boolean currIntakeState = false;
+    private double deadzone = 0.30;
 
     @Override
 
@@ -59,7 +60,8 @@ public class TeleOp_Qual2 extends OpMode {
         //telemetry.addData("Right position", back_right.getCurrentPosition());
         telemetry.update();
 
-        pollenStopper.setPosition(0.6);
+        pollenStopper.setPosition(0.45);
+        pollenLauncherHoriz.setPosition(0.47);
     }
 
     @Override
@@ -81,6 +83,15 @@ public class TeleOp_Qual2 extends OpMode {
         }
         if (max > 1) {
             for (int i = 0; i < speeds.length; i++) speeds[i] /= max;
+        }
+        if(Math.abs(gamepad1.left_stick_y) < deadzone){
+            drive=0;
+        }
+        if(Math.abs(gamepad1.left_stick_x) < deadzone){
+            strafe = 0;
+        }
+        if(Math.abs(gamepad1.right_stick_x) < deadzone){
+            twist = 0;
         }
 
         //Motors
@@ -106,6 +117,7 @@ public class TeleOp_Qual2 extends OpMode {
         intakeTick();
         telemetryThing();
         channelTick();
+        stopBalls();
 
     }
 
@@ -116,10 +128,8 @@ public class TeleOp_Qual2 extends OpMode {
         }
         lastPollenLauncherState = currPollenLauncherState;
         if(pollenLauncherState) {
-            pollenStopper.setPosition(0.45);
             pollenLauncher.setPower(pollenLauncherPower);
         } else {
-            pollenStopper.setPosition(.6);
             pollenLauncher.setPower(0.0);
         }
     }
@@ -131,7 +141,7 @@ public class TeleOp_Qual2 extends OpMode {
         }
         lastChannelState = currChannelState;
         if(channelState) {
-            channel.setPower(-1.0);
+            channel.setPower(1.0);
         } else {
             channel.setPower(0.0);
         }
@@ -152,18 +162,13 @@ public class TeleOp_Qual2 extends OpMode {
     }
 
 
-    public void stopBalls() {
-        if (gamepad1.aWasPressed()) {
-            if (pStopCheck == 0) {
-                pollenStopper.setPosition(0.6);
-                pStopCheck = 1;
-            }
-            else {
-                pollenStopper.setPosition(0.45);
-                pStopCheck = 0;
-            }
+    public void stopBalls(){
+        if(gamepad1.bWasPressed()){
+            pollenStopper.setPosition(0.6);
         }
-
+        if(gamepad1.bWasReleased()){
+            pollenStopper.setPosition(0.4);
+        }
     }
 
 
