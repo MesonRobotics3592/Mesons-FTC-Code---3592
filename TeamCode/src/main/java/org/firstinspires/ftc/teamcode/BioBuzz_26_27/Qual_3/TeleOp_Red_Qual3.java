@@ -43,7 +43,7 @@ public class TeleOp_Red_Qual3 extends OpMode {
     public double lowVelocity = 732;
     public double curTargetVelocity = highVelocity;
     public double F = 8.75;
-    public double P = 200;
+    public double P = 198;
     double[] stepSizes = {10.0, 1.0, 0.1, 0.001, 0.0001};
     int stepIndex = 0;
 
@@ -109,6 +109,7 @@ public class TeleOp_Red_Qual3 extends OpMode {
         lastHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
         PIDFCoefficients pidfCoefficients = new PIDFCoefficients(P, 0, 0, F);
         pollenLauncher.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+        limelight.pipelineSwitch(3);
     }
 
     @Override
@@ -215,9 +216,9 @@ public class TeleOp_Red_Qual3 extends OpMode {
         double curVelocity = pollenLauncher.getVelocity();
         double error = curTargetVelocity - curVelocity;
 
-        telemetry.addData("Target Velocity", curTargetVelocity);
-        telemetry.addData("Current Velocity", "%2f", curVelocity);
-        telemetry.addData("Error", "%2f",  error);
+        //telemetry.addData("Target Velocity", curTargetVelocity);
+        //telemetry.addData("Current Velocity", "%2f", curVelocity);
+        //telemetry.addData("Error", "%2f",  error);
         //telemetry.addData("Tuning P", "%4f (D-pad U/D",P);
         //telemetry.addData("Tuning F", "%4f (D-pad L/R",F);
         //telemetry.addData("Step Size", "%4f (B button)", stepSizes[stepIndex]);
@@ -226,16 +227,7 @@ public class TeleOp_Red_Qual3 extends OpMode {
     }
 
     public void channelTick(){
-        currChannelState = gamepad1.aWasPressed();
-        if(currChannelState && !lastChannelState){
-            channelState = !channelState;
-        }
-        lastChannelState = currChannelState;
-        if(channelState) {
-            channel.setPower(1.0);
-        } else {
-            channel.setPower(0.0);
-        }
+        channel.setPower(1.0);
     }
 
     public void intakeTick() {
@@ -261,53 +253,66 @@ public class TeleOp_Red_Qual3 extends OpMode {
         }
     }
 
-    public void autoAim(){
+    public void autoAim() {
         LLResult Result = limelight.getLatestResult();
         hasTarget = false;
-        telemetry.addData("Tag ID", chosenTagId);
-        telemetry.addData("Target X (tx)", hasTarget ? targetTx : 0.0);
-        telemetry.addData("Servo pos", servoPos);
-        telemetryThing();
-        telemetry.update();
+        //telemetry.addData("Tag ID", chosenTagId);
+        //telemetry.addData("Target X (tx)", hasTarget ? targetTx : 0.0);
+        //telemetry.addData("Servo pos", servoPos);
+        double pollenPos = pollenLauncherHoriz.getPosition();
         boolean useAltPipeline = false;
-        if (gamepad2.bWasPressed() && useAltPipeline == false) {
-            limelight.pipelineSwitch(4);
-            useAltPipeline = true;
+        if (gamepad2.dpadLeftWasPressed()) {
+            pollenPos += 0.05;
+            pollenLauncherHoriz.setPosition(pollenPos);
+        } else if (gamepad2.dpadRightWasPressed()) {
+            pollenPos -= 0.05;
+            pollenLauncherHoriz.setPosition(pollenPos);
         } else {
-            limelight.pipelineSwitch(3);
-            useAltPipeline = false;
+            pollenPos = 0;
         }
-        hasTarget = false;
-        targetTx = 0;
-        telemetry.addData("change check", useAltPipeline);
-        if (Result != null && Result.isValid()) {
-            for (LLResultTypes.FiducialResult tag : Result.getFiducialResults()) {
-                if (tag.getFiducialId() == 31 || tag.getFiducialId() == 36) {
-                    targetTx = tag.getTargetXDegrees();
-                    chosenTagId = tag.getFiducialId();
-                    hasTarget = true;
-                    break;
-                }
+        if(useAltPipeline == false) {
+            telemetry.addData("Aiming default down", "Aiming default down");
+        } else if(useAltPipeline == true) {
+            telemetry.addData("Aiming default up", "Aiming default up");
+        }
+            if (gamepad2.bWasPressed() && useAltPipeline == false) {
+                limelight.pipelineSwitch(4);
+                useAltPipeline = true;
+            } else if (useAltPipeline == true && gamepad2.bWasPressed()) {
+                limelight.pipelineSwitch(3);
+                useAltPipeline = false;
             }
-            if (hasTarget && Math.abs(targetTx) > TX_DEADBAND_DEG) {
-                double error = Math.abs(targetTx);
-                double x;
-                if (error <= 3.0) {
-                    // At 3 degrees or closer, lock X to its max (lowest kp)
-                    x = 2700.0;
-                } else if (error >= 27.5) {
-                    // At 27.5 degrees or further, lock X to its min (highest kp)
-                    x = 540.0;
-                } else {
-                    // Scale X linearly between 54 (at 27.5 deg) and 270 (at 3 deg)
-                    x = 540.0 + (88.16 * (27.5 - error));
+            hasTarget = false;
+            targetTx = 0;
+            telemetry.addData("change check", useAltPipeline);
+            if (Result != null && Result.isValid()) {
+                for (LLResultTypes.FiducialResult tag : Result.getFiducialResults()) {
+                    if (tag.getFiducialId() == 31 || tag.getFiducialId() == 36) {
+                        targetTx = tag.getTargetXDegrees();
+                        chosenTagId = tag.getFiducialId();
+                        hasTarget = true;
+                        break;
+                    }
                 }
-                kP = 27.5 / x;
-                double rawAdjust = TURRET_SIGN * (targetTx / TURRET_DEG_PER_SERVO_UNIT) * kP;
-                double clampedAdjust = Range.clip(rawAdjust, -MAX_STEP_PER_FRAME, MAX_STEP_PER_FRAME);
-                servoPos = Range.clip(servoPos + clampedAdjust, MIN_POS, MAX_POS);
-                pollenLauncherHoriz.setPosition(servoPos);
-            }
+                if (hasTarget && Math.abs(targetTx) > TX_DEADBAND_DEG) {
+                    double error = Math.abs(targetTx);
+                    double x;
+                    if (error <= 3.0) {
+                        // At 3 degrees or closer, lock X to its max (lowest kp)
+                        x = 2700.0;
+                    } else if (error >= 27.5) {
+                        // At 27.5 degrees or further, lock X to its min (highest kp)
+                        x = 540.0;
+                    } else {
+                        // Scale X linearly between 54 (at 27.5 deg) and 270 (at 3 deg)
+                        x = 540.0 + (88.16 * (27.5 - error));
+                    }
+                    kP = 27.5 / x;
+                    double rawAdjust = TURRET_SIGN * (targetTx / TURRET_DEG_PER_SERVO_UNIT) * kP;
+                    double clampedAdjust = Range.clip(rawAdjust, -MAX_STEP_PER_FRAME, MAX_STEP_PER_FRAME);
+                    servoPos = Range.clip(servoPos + clampedAdjust, MIN_POS, MAX_POS);
+                    pollenLauncherHoriz.setPosition(servoPos);
+                }
         }
     }
 

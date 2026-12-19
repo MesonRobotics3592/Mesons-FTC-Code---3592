@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
@@ -28,11 +29,7 @@ public class Up_Blue_Qual_3 extends OpMode {
 
     //Servos
     private Servo pollenStopper = null;
-    private Servo pollenLauncherVert = null;
     private Servo pollenLauncherHoriz = null;
-    private boolean pollenLauncherState = false;
-    private boolean lastPollenLauncherState = false;
-    private boolean currPollenLauncherState = false;
 
     //Random vars
     int lf_pos, rf_pos, rr_pos, lr_pos;// i# is the pos of the motor
@@ -66,6 +63,8 @@ public class Up_Blue_Qual_3 extends OpMode {
     @Override
     public void start() {
         //autoaim();
+        pollenStopper.setPosition(0.40);
+        pollenLauncherHoriz.setPosition(0.5);
         shoot();
         sleep(3000);
         shoot();
@@ -88,13 +87,16 @@ public class Up_Blue_Qual_3 extends OpMode {
         intake = hardwareMap.get(DcMotorEx.class, "intake");
         pollenLauncher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
         channel = hardwareMap.get(DcMotorEx.class, "channel");
+        pollenLauncher = hardwareMap.get(DcMotorEx.class, "pollenLauncher");
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        pollenStopper = hardwareMap.get(Servo.class, "pollenStopper");
+        pollenLauncherHoriz = hardwareMap.get(Servo.class, "pollenLauncherHoriz");
 
         front_left.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         front_right.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         back_right.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         back_left.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        pollenLauncher.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         channel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         front_left.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -102,7 +104,7 @@ public class Up_Blue_Qual_3 extends OpMode {
         back_right.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         back_left.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        pollenLauncher.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        pollenLauncher.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
         channel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         front_left.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -110,13 +112,17 @@ public class Up_Blue_Qual_3 extends OpMode {
         back_right.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         back_left.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         intake.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        pollenLauncher.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
+        pollenLauncher.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
         channel.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 
         front_left.setTargetPosition(front_left.getCurrentPosition());
         front_right.setTargetPosition(front_right.getCurrentPosition());
         back_right.setTargetPosition(back_right.getCurrentPosition());
         back_left.setTargetPosition(back_left.getCurrentPosition());
+        intake.setTargetPosition(intake.getCurrentPosition());
+        channel.setTargetPosition(channel.getCurrentPosition());
+        pollenLauncher.setTargetPosition(pollenLauncher.getCurrentPosition());
+
 
         front_left.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         front_right.setMode(DcMotor.RunMode.RUN_TO_POSITION);
@@ -125,11 +131,8 @@ public class Up_Blue_Qual_3 extends OpMode {
 
 
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
-        limelight.pipelineSwitch(0);
+        limelight.pipelineSwitch(5);
         limelight.start();
-
-        pollenStopper.setPosition(0.6);
-        pollenLauncherHoriz.setPosition(0.5);
 
     }
 
@@ -199,24 +202,26 @@ public class Up_Blue_Qual_3 extends OpMode {
     }
 
     public void shoot(){
+        pollenLauncher.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         boolean check = true;
         if(check) {
             sleep(1000);
-            intake.setVelocity(5000);
+            intake.setVelocity(-5000);
             channel.setVelocity(5000);
-            pollenStopper.setPosition(0.45);
             PIDFCoefficients pidfCoefficients = new PIDFCoefficients(P, 0, 0, F);
             pollenLauncher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
             pollenLauncher.setVelocity(curTargetVelocity);
             double curVelocity = pollenLauncher.getVelocity();
             double error = curTargetVelocity - curVelocity;
             sleep(3000);
+            pollenStopper.setPosition(0.6);
+            sleep(3000);
             check = false;
-        } else {
+        } else if(check == false){
             pollenLauncher.setVelocity(0);
             intake.setVelocity(0);
             channel.setVelocity(0);
-            pollenStopper.setPosition(0.6);
+            pollenStopper.setPosition(0.40);
             check = true;
         }
     }

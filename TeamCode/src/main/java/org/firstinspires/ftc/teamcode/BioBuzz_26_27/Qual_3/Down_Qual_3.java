@@ -65,6 +65,8 @@ public class Down_Qual_3 extends OpMode {
 
     @Override
     public void start() {
+        pollenLauncherHoriz.setPosition(0.5);
+        pollenStopper.setPosition(0.6);
         //autoAim();
         sleep(10000);
         shoot();
@@ -128,8 +130,6 @@ public class Down_Qual_3 extends OpMode {
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
         limelight.pipelineSwitch(0);
         limelight.start();
-        pollenLauncherHoriz.setPosition(0.5);
-        pollenStopper.setPosition(0.6);
 
     }
 

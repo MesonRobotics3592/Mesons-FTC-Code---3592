@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.BioBuzz_26_27.Qual_3;
 
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -11,7 +12,6 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
@@ -60,6 +60,7 @@ public class TeleOp_Blue_Qual3 extends OpMode {
     private double targetTx = 0;
     private int chosenTagId = 0;
     private double lastHeading = 0;
+    public boolean useAltPipeline = false;
 
     //Channel Variables
     private boolean channelState = false;
@@ -109,6 +110,7 @@ public class TeleOp_Blue_Qual3 extends OpMode {
         lastHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
         PIDFCoefficients pidfCoefficients = new PIDFCoefficients(P, 0, 0, F);
         pollenLauncher.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+        limelight.pipelineSwitch(5);
     }
 
     @Override
@@ -226,16 +228,7 @@ public class TeleOp_Blue_Qual3 extends OpMode {
     }
 
     public void channelTick(){
-        currChannelState = gamepad1.aWasPressed();
-        if(currChannelState && !lastChannelState){
-            channelState = !channelState;
-        }
-        lastChannelState = currChannelState;
-        if(channelState) {
-            channel.setPower(1.0);
-        } else {
-            channel.setPower(0.0);
-        }
+        channel.setPower(1.0);
     }
 
     public void intakeTick() {
@@ -261,19 +254,27 @@ public class TeleOp_Blue_Qual3 extends OpMode {
         }
     }
 
-    public void autoAim(){
+    public void autoAim() {
         LLResult Result = limelight.getLatestResult();
         hasTarget = false;
         telemetry.addData("Tag ID", chosenTagId);
         telemetry.addData("Target X (tx)", hasTarget ? targetTx : 0.0);
         telemetry.addData("Servo pos", servoPos);
-        telemetryThing();
         telemetry.update();
-        boolean useAltPipeline = false;
+        double pollenPos = pollenLauncherHoriz.getPosition();
+        if (gamepad2.dpadLeftWasPressed()) {
+            pollenPos += 0.05;
+            pollenLauncherHoriz.setPosition(pollenPos);
+        } else if (gamepad2.dpadRightWasPressed()) {
+            pollenPos -= 0.05;
+            pollenLauncherHoriz.setPosition(pollenPos);
+        } else {
+            pollenPos = 0;
+        }
         if (gamepad2.bWasPressed() && useAltPipeline == false) {
             limelight.pipelineSwitch(6);
             useAltPipeline = true;
-        } else {
+        } else if (useAltPipeline == true && gamepad2.bWasPressed()) {
             limelight.pipelineSwitch(5);
             useAltPipeline = false;
         }
@@ -282,31 +283,13 @@ public class TeleOp_Blue_Qual3 extends OpMode {
         telemetry.addData("change check", useAltPipeline);
         if (Result != null && Result.isValid()) {
             for (LLResultTypes.FiducialResult tag : Result.getFiducialResults()) {
-                if (tag.getFiducialId() == 32 || tag.getFiducialId() == 43) {
+                if (tag.getFiducialId() == 40 || tag.getFiducialId() == 43) {
                     targetTx = tag.getTargetXDegrees();
                     chosenTagId = tag.getFiducialId();
                     hasTarget = true;
                     break;
                 }
             }
-            /*if(hasTarget && (gamepad1.right_stick_x > 0.1 || gamepad1.right_stick_x < -0.1)){
-                double currentHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
-                double deltaHeading = currentHeading - lastHeading;
-                lastHeading = currentHeading;
-                if(deltaHeading > 180) {
-                    deltaHeading -= 360;
-                } else if(deltaHeading < -180){
-                    deltaHeading+= 360;
-                }
-                double DEG_PER_POS = 360.0;
-                double targetPos = 0;
-                double diffKP = 0.02;
-                targetPos += deltaHeading / DEG_PER_POS;
-                targetPos +=(targetTx*diffKP)/DEG_PER_POS;
-                targetPos = Range.clip(targetPos, MIN_POS, MAX_POS);
-                pollenLauncherHoriz.setPosition(targetPos);
-            }
-             */
             if (hasTarget && Math.abs(targetTx) > TX_DEADBAND_DEG) {
                 double error = Math.abs(targetTx);
                 double x;
@@ -336,6 +319,11 @@ public class TeleOp_Blue_Qual3 extends OpMode {
         //telemetry.addData("Strafe position", back_left.getCurrentPosition());
         //telemetry.addData("Left position", front_left.getCurrentPosition());
         //telemetry.addData("Right position", back_right.getCurrentPosition());
+        if(useAltPipeline == false) {
+            telemetry.addData("Aiming default down", "Aiming default down");
+        } else if(useAltPipeline == true) {
+            telemetry.addData("Aiming default up", "Aiming default up");
+        }
         telemetry.update();
     }
 }
