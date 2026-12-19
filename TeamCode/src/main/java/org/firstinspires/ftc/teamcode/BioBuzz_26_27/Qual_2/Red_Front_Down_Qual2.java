@@ -16,6 +16,7 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 
 @Autonomous
+@Disabled
 
 public class Red_Front_Down_Qual2 extends OpMode {
 
