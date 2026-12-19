@@ -60,6 +60,7 @@ public class TeleOp_Red_Qual3 extends OpMode {
     private double targetTx = 0;
     private int chosenTagId = 0;
     private double lastHeading = 0;
+    public boolean useAltPipeline = false;
 
     //Channel Variables
     private boolean channelState = false;
@@ -259,8 +260,7 @@ public class TeleOp_Red_Qual3 extends OpMode {
         //telemetry.addData("Tag ID", chosenTagId);
         //telemetry.addData("Target X (tx)", hasTarget ? targetTx : 0.0);
         //telemetry.addData("Servo pos", servoPos);
-        double pollenPos = pollenLauncherHoriz.getPosition();
-        boolean useAltPipeline = false;
+        double pollenPos = servoPos;
         if (gamepad2.dpadLeftWasPressed()) {
             pollenPos += 0.05;
             pollenLauncherHoriz.setPosition(pollenPos);
@@ -269,11 +269,6 @@ public class TeleOp_Red_Qual3 extends OpMode {
             pollenLauncherHoriz.setPosition(pollenPos);
         } else {
             pollenPos = 0;
-        }
-        if(useAltPipeline == false) {
-            telemetry.addData("Aiming default down", "Aiming default down");
-        } else if(useAltPipeline == true) {
-            telemetry.addData("Aiming default up", "Aiming default up");
         }
             if (gamepad2.bWasPressed() && useAltPipeline == false) {
                 limelight.pipelineSwitch(4);

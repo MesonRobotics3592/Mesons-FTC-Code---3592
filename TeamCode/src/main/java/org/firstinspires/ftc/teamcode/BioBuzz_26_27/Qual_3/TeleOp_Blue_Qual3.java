@@ -319,11 +319,6 @@ public class TeleOp_Blue_Qual3 extends OpMode {
         //telemetry.addData("Strafe position", back_left.getCurrentPosition());
         //telemetry.addData("Left position", front_left.getCurrentPosition());
         //telemetry.addData("Right position", back_right.getCurrentPosition());
-        if(useAltPipeline == false) {
-            telemetry.addData("Aiming default down", "Aiming default down");
-        } else if(useAltPipeline == true) {
-            telemetry.addData("Aiming default up", "Aiming default up");
-        }
         telemetry.update();
     }
 }
